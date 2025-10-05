@@ -7,8 +7,14 @@ body {
 }
 
 .carousel {
-  width: 80%;
-  max-width: 800px;
+  width: 100%;
+  max-width: 1240px;
+  padding: 20px;
+}
+
+.carousel__title {
+  color: #fff;
+  text-align: center;
 }
 
 .carousel__window {
@@ -68,4 +74,23 @@ img {
 
 .carousel__controls button:hover {
   background: #555;
+}
+
+.carousel__dots {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+  gap: 8px;
+}
+
+.carousel__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #555;
+  transition: background 0.3s;
+}
+
+.carousel__dot.is-active {
+  background: white;
 }

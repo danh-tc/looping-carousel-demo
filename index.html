@@ -3,30 +3,52 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Infinite Carousel</title>
+    <title>Infinite Carousel by Danh Tran Cong</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <div class="carousel" id="carousel">
+      <h2 class="carousel__title">This is the Looping Carousel</h2>
+
+      <!-- Here is the template of the looping carousel -->
       <div class="carousel__window">
         <div class="carousel__track">
           <div class="carousel__slide">
-            <img src="https://picsum.photos/200/300?random=1" />
+            <img src="https://picsum.photos/600/800?random=1" />
           </div>
           <div class="carousel__slide">
-            <img src="https://picsum.photos/200/300?random=2" />
+            <img src="https://picsum.photos/600/800?random=2" />
           </div>
           <div class="carousel__slide">
-            <img src="https://picsum.photos/200/300?random=3" />
+            <img src="https://picsum.photos/600/800?random=3" />
           </div>
           <div class="carousel__slide">
-            <img src="https://picsum.photos/200/300?random=4" />
+            <img src="https://picsum.photos/600/800?random=4" />
           </div>
           <div class="carousel__slide">
-            <img src="https://picsum.photos/200/300?random=5" />
+            <img src="https://picsum.photos/600/800?random=5" />
+          </div>
+          <div class="carousel__slide">
+            <img src="https://picsum.photos/600/800?random=6" />
+          </div>
+          <div class="carousel__slide">
+            <img src="https://picsum.photos/600/800?random=7" />
+          </div>
+          <div class="carousel__slide">
+            <img src="https://picsum.photos/600/800?random=8" />
           </div>
         </div>
       </div>
+
+      <!-- Suppose max number of dots is 5 and you have to pass it into config -->
+      <div class="carousel__dots">
+        <span class="carousel__dot is-active"></span>
+        <span class="carousel__dot"></span>
+        <span class="carousel__dot"></span>
+        <span class="carousel__dot"></span>
+        <span class="carousel__dot"></span>
+      </div>
+
       <div class="carousel__controls">
         <button data-action="prev">Prev</button>
         <button data-action="next">Next</button>

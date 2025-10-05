@@ -6,6 +6,8 @@ class InfiniteCarousel {
       gapPx = 16,
       transitionMs = 500,
       dragThreshold = 0.2,
+      maxDots = 5,
+      layoutMode = "center",
     } = {}
   ) {
     this.root = root;
@@ -17,18 +19,18 @@ class InfiniteCarousel {
     this.gapPx = gapPx;
     this.transitionMs = transitionMs;
     this.dragThreshold = dragThreshold;
+    this.maxDots = maxDots;
+    this.layoutMode = layoutMode;
 
     this.currentIndex = 1;
     this.isDragging = false;
-    this.isAnimating = false; // 🔒 lock for animation
+    this.isAnimating = false;
 
-    // Add data-index for logical tracking
     this.slides.forEach((slide, i) => (slide.dataset.index = i + 1));
 
     this._setup();
   }
 
-  /* ---------- Utility: Debounce ---------- */
   _debounce(fn, delay = 200) {
     let timer;
     return (...args) => {
@@ -38,7 +40,6 @@ class InfiniteCarousel {
   }
 
   _setup() {
-    // Clone first and last
     const first = this.slides[0];
     const last = this.slides[this.slides.length - 1];
     const cloneFirst = first.cloneNode(true);
@@ -55,7 +56,6 @@ class InfiniteCarousel {
     this._layout();
     this._goTo(this.currentIndex, false);
 
-    // Buttons (with animation lock)
     this.root
       .querySelector('[data-action="next"]')
       .addEventListener("click", () => this._safeNext());
@@ -63,28 +63,25 @@ class InfiniteCarousel {
       .querySelector('[data-action="prev"]')
       .addEventListener("click", () => this._safePrev());
 
-    // Infinite loop reposition
     this.trackEl.addEventListener("transitionend", () => {
       this.isAnimating = false; // unlock
       if (this.currentIndex === 0) this._jumpTo(this.total);
       else if (this.currentIndex === this.total + 1) this._jumpTo(1);
     });
 
-    // Drag support
     this._bindDrag();
 
-    // Responsive layout (debounced)
+    this.dots = Array.from(this.root.querySelectorAll(".carousel__dot"));
+
     window.addEventListener(
       "resize",
       this._debounce(() => this._layout(), 200)
     );
   }
 
-  /* ---------- Layout ---------- */
   _layout() {
-    const winWidth = this.windowEl.clientWidth;
+    const winWidth = this.root.clientWidth;
     const mainWidth = winWidth * this.mainRatio;
-    const peekWidth = (winWidth - mainWidth) / 2;
 
     this.slideWidth = mainWidth;
     this.trackEl.style.gap = `${this.gapPx}px`;
@@ -93,7 +90,15 @@ class InfiniteCarousel {
     );
 
     this.step = this.slideWidth + this.gapPx;
-    this.baseOffset = peekWidth;
+
+    if (this.layoutMode === "right-peek") {
+      // Main slide flush-left, right side shows peek of next slides
+      this.baseOffset = 0;
+    } else {
+      // Default: centered layout (old behavior)
+      const peekWidth = (winWidth - mainWidth) / 2;
+      this.baseOffset = peekWidth;
+    }
 
     this._applyTransform(false);
     this._updateActiveState();
@@ -127,7 +132,6 @@ class InfiniteCarousel {
     this._goTo(this.currentIndex - 1);
   }
 
-  /* ---------- Safe nav with lock ---------- */
   _safeNext() {
     if (this.isAnimating) return;
     this.isAnimating = true;
@@ -142,7 +146,6 @@ class InfiniteCarousel {
     setTimeout(() => (this.isAnimating = false), this.transitionMs);
   }
 
-  /* ---------- Update DOM Classes ---------- */
   _updateActiveState() {
     let active = this.currentIndex;
     if (active === 0) active = this.total;
@@ -161,12 +164,27 @@ class InfiniteCarousel {
       else if (idx === prevIndex) slide.classList.add("is-prev");
       else if (idx === nextIndex) slide.classList.add("is-next");
     });
+
+    this._updateDots();
   }
 
-  /* ---------- Drag / Touch ---------- */
+  _updateDots() {
+    if (!this.dots?.length) return;
+
+    let realIndex = this.currentIndex;
+    if (realIndex === 0) realIndex = this.total;
+    if (realIndex === this.total + 1) realIndex = 1;
+
+    const dotIndex = (realIndex - 1) % this.maxDots;
+
+    this.dots.forEach((dot, i) =>
+      dot.classList.toggle("is-active", i === dotIndex)
+    );
+  }
+
   _bindDrag() {
     const start = (clientX) => {
-      if (this.isAnimating) return; // lock while animating
+      if (this.isAnimating) return;
       this.isDragging = true;
       this.startX = clientX;
       this.prevTranslate = -(this.currentIndex * this.step) + this.baseOffset;
@@ -226,12 +244,13 @@ class InfiniteCarousel {
   }
 }
 
-// Init
 document.addEventListener("DOMContentLoaded", () => {
   new InfiniteCarousel(document.getElementById("carousel"), {
     mainRatio: 0.8,
     gapPx: 16,
     transitionMs: 500,
     dragThreshold: 0.2,
+    maxDots: 5,
+    layoutMode: "right-peek", // "center" or "right-peek"
   });
 });
