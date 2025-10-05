@@ -1,0 +1,71 @@
+body {
+  background: #111;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.carousel {
+  width: 80%;
+  max-width: 800px;
+}
+
+.carousel__window {
+  overflow: hidden;
+  position: relative;
+  border-radius: 12px;
+  /* remove padding — handled in JS */
+  padding: 0;
+}
+
+.carousel__track {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  transition: transform 0.5s ease-in-out;
+  cursor: grab;
+}
+
+.carousel__track:active {
+  cursor: grabbing;
+}
+
+.carousel__slide {
+  flex: 0 0 auto;
+  background: #222;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 24px;
+  aspect-ratio: 16/9;
+  border-radius: 10px;
+  /* width is set dynamically in JS */
+}
+
+img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.carousel__controls {
+  margin-top: 1rem;
+  text-align: center;
+}
+
+.carousel__controls button {
+  background: #333;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  margin: 0 5px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.carousel__controls button:hover {
+  background: #555;
+}
