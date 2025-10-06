@@ -9,7 +9,6 @@ body {
 .carousel {
   width: 100%;
   max-width: 1240px;
-  padding: 20px;
 }
 
 .carousel__title {
@@ -48,6 +47,18 @@ body {
   aspect-ratio: 16/9;
   border-radius: 10px;
   /* width is set dynamically in JS */
+  position: relative;
+}
+
+.item-test {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  color: black;
+  background-color: white;
+  padding: 5px 10px;
+  border-radius: 5px;
 }
 
 img {

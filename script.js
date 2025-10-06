@@ -8,6 +8,7 @@ class InfiniteCarousel {
       dragThreshold = 0.2,
       maxDots = 5,
       layoutMode = "center",
+      infinite = true,
     } = {}
   ) {
     this.root = root;
@@ -15,19 +16,21 @@ class InfiniteCarousel {
     this.trackEl = root.querySelector(".carousel__track");
     this.slides = Array.from(this.trackEl.children);
 
+    // Config
     this.mainRatio = mainRatio;
     this.gapPx = gapPx;
     this.transitionMs = transitionMs;
     this.dragThreshold = dragThreshold;
     this.maxDots = maxDots;
     this.layoutMode = layoutMode;
+    this.infinite = infinite;
 
-    this.currentIndex = 1;
+    // State
+    this.currentIndex = this.infinite ? 1 : 0;
     this.isDragging = false;
     this.isAnimating = false;
 
     this.slides.forEach((slide, i) => (slide.dataset.index = i + 1));
-
     this._setup();
   }
 
@@ -40,18 +43,21 @@ class InfiniteCarousel {
   }
 
   _setup() {
-    const first = this.slides[0];
-    const last = this.slides[this.slides.length - 1];
-    const cloneFirst = first.cloneNode(true);
-    const cloneLast = last.cloneNode(true);
-    this.trackEl.prepend(cloneLast);
-    this.trackEl.appendChild(cloneFirst);
-
-    this.allSlides = Array.from(this.trackEl.children);
-    this.total = this.slides.length;
-
-    cloneFirst.dataset.index = "clone-first";
-    cloneLast.dataset.index = "clone-last";
+    if (this.infinite) {
+      const first = this.slides[0];
+      const last = this.slides[this.slides.length - 1];
+      const cloneFirst = first.cloneNode(true);
+      const cloneLast = last.cloneNode(true);
+      this.trackEl.prepend(cloneLast);
+      this.trackEl.appendChild(cloneFirst);
+      cloneFirst.dataset.index = "clone-first";
+      cloneLast.dataset.index = "clone-last";
+      this.allSlides = Array.from(this.trackEl.children);
+      this.total = this.slides.length;
+    } else {
+      this.allSlides = this.slides;
+      this.total = this.slides.length;
+    }
 
     this._layout();
     this._goTo(this.currentIndex, false);
@@ -64,13 +70,13 @@ class InfiniteCarousel {
       .addEventListener("click", () => this._safePrev());
 
     this.trackEl.addEventListener("transitionend", () => {
-      this.isAnimating = false; // unlock
+      this.isAnimating = false;
+      if (!this.infinite) return;
       if (this.currentIndex === 0) this._jumpTo(this.total);
       else if (this.currentIndex === this.total + 1) this._jumpTo(1);
     });
 
     this._bindDrag();
-
     this.dots = Array.from(this.root.querySelectorAll(".carousel__dot"));
 
     window.addEventListener(
@@ -82,23 +88,16 @@ class InfiniteCarousel {
   _layout() {
     const winWidth = this.root.clientWidth;
     const mainWidth = winWidth * this.mainRatio;
-
     this.slideWidth = mainWidth;
     this.trackEl.style.gap = `${this.gapPx}px`;
+
     this.allSlides.forEach(
       (slide) => (slide.style.width = `${this.slideWidth}px`)
     );
 
     this.step = this.slideWidth + this.gapPx;
-
-    if (this.layoutMode === "right-peek") {
-      // Main slide flush-left, right side shows peek of next slides
-      this.baseOffset = 0;
-    } else {
-      // Default: centered layout (old behavior)
-      const peekWidth = (winWidth - mainWidth) / 2;
-      this.baseOffset = peekWidth;
-    }
+    this.baseOffset =
+      this.layoutMode === "right-peek" ? 0 : (winWidth - mainWidth) / 2;
 
     this._applyTransform(false);
     this._updateActiveState();
@@ -125,10 +124,12 @@ class InfiniteCarousel {
   }
 
   next() {
+    if (!this.infinite && this.currentIndex >= this.total - 1) return;
     this._goTo(this.currentIndex + 1);
   }
 
   prev() {
+    if (!this.infinite && this.currentIndex <= 0) return;
     this._goTo(this.currentIndex - 1);
   }
 
@@ -148,18 +149,19 @@ class InfiniteCarousel {
 
   _updateActiveState() {
     let active = this.currentIndex;
-    if (active === 0) active = this.total;
-    if (active === this.total + 1) active = 1;
+    if (this.infinite) {
+      if (active === 0) active = this.total;
+      if (active === this.total + 1) active = 1;
+    }
 
-    const prevIndex = active - 1 < 1 ? this.total : active - 1;
-    const nextIndex = active + 1 > this.total ? 1 : active + 1;
+    const prevIndex = active - 1 < 0 ? this.total - 1 : active - 1;
+    const nextIndex = active + 1 > this.total - 1 ? 0 : active + 1;
 
     this.allSlides.forEach((s) =>
       s.classList.remove("is-prev", "is-active", "is-next")
     );
 
-    this.allSlides.forEach((slide) => {
-      const idx = parseInt(slide.dataset.index);
+    this.allSlides.forEach((slide, idx) => {
       if (idx === active) slide.classList.add("is-active");
       else if (idx === prevIndex) slide.classList.add("is-prev");
       else if (idx === nextIndex) slide.classList.add("is-next");
@@ -170,13 +172,13 @@ class InfiniteCarousel {
 
   _updateDots() {
     if (!this.dots?.length) return;
-
     let realIndex = this.currentIndex;
-    if (realIndex === 0) realIndex = this.total;
-    if (realIndex === this.total + 1) realIndex = 1;
+    if (this.infinite) {
+      if (realIndex === 0) realIndex = this.total;
+      if (realIndex === this.total + 1) realIndex = 1;
+    }
 
-    const dotIndex = (realIndex - 1) % this.maxDots;
-
+    const dotIndex = (realIndex - 1 + this.total) % this.maxDots;
     this.dots.forEach((dot, i) =>
       dot.classList.toggle("is-active", i === dotIndex)
     );
@@ -194,14 +196,15 @@ class InfiniteCarousel {
     const move = (clientX) => {
       if (!this.isDragging) return;
       const delta = clientX - this.startX;
-      const position = this.prevTranslate + delta;
+      const maxDrag = this.slideWidth * 0.8;
+      const limitedDelta = Math.max(-maxDrag, Math.min(delta, maxDrag));
+      const position = this.prevTranslate + limitedDelta;
       this.trackEl.style.transform = `translateX(${position}px)`;
     };
 
     const end = (clientX) => {
       if (!this.isDragging) return;
       this.isDragging = false;
-
       const movedBy = clientX - this.startX;
       const threshold = this.slideWidth * this.dragThreshold;
       this.trackEl.style.transition = `transform ${this.transitionMs}ms ease-in-out`;
@@ -211,7 +214,6 @@ class InfiniteCarousel {
       else this._goTo(this.currentIndex);
     };
 
-    // Mouse
     this.windowEl.addEventListener("mousedown", (e) => {
       e.preventDefault();
       start(e.pageX);
@@ -223,7 +225,6 @@ class InfiniteCarousel {
       if (this.isDragging) end(e.pageX);
     });
 
-    // Touch
     this.windowEl.addEventListener(
       "touchstart",
       (e) => start(e.touches[0].clientX),
@@ -245,12 +246,25 @@ class InfiniteCarousel {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  new InfiniteCarousel(document.getElementById("carousel"), {
-    mainRatio: 0.8,
-    gapPx: 16,
-    transitionMs: 500,
-    dragThreshold: 0.2,
-    maxDots: 5,
-    layoutMode: "right-peek", // "center" or "right-peek"
-  });
+  let currentCarousel;
+  const initCarousel = (layoutMode, infinite) => {
+    if (currentCarousel) {
+      currentCarousel.root.innerHTML = currentCarousel.root.innerHTML; // reset
+    }
+    currentCarousel = new InfiniteCarousel(
+      document.getElementById("carousel"),
+      {
+        mainRatio: 0.8,
+        gapPx: 16,
+        transitionMs: 400,
+        dragThreshold: 0.2,
+        maxDots: 5,
+        layoutMode,
+        infinite,
+      }
+    );
+  };
+
+  // Initialize with default config
+  initCarousel("center", true);
 });
